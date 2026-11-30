@@ -13,6 +13,15 @@ return new class extends Migration
     {
         Schema::create('products', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('category_id')->nullable()->constrained()->onDelete('set null');
+            $table->string('name');
+            $table->text('description')->nullable();
+            $table->unsignedBigInteger('price');
+            $table->enum('condition', ['new', 'used'])->default('used');
+            $table->enum('status', ['active', 'sold', 'inactive'])->default('active');
+            $table->string('location_area')->nullable();
+            $table->string('image_url')->nullable();
             $table->timestamps();
         });
     }
