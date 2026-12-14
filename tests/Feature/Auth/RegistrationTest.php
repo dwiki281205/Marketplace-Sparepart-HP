@@ -25,7 +25,50 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', [
+            'email' => 'test@example.com',
+            'role' => 'user',
+        ]);
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('status');
+    }
+
+    public function test_new_users_can_register_with_optional_location(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Toko Padang Parts',
+            'email' => 'padang@example.com',
+            'location' => 'Padang Timur / Kec. Kuranji',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', [
+            'email' => 'padang@example.com',
+            'location' => 'Padang Timur / Kec. Kuranji',
+            'role' => 'user',
+        ]);
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('status');
+    }
+
+    public function test_registration_ignores_role_input_and_always_sets_user_role(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Sneaky User',
+            'email' => 'sneaky@example.com',
+            'role' => 'admin',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', [
+            'email' => 'sneaky@example.com',
+            'role' => 'user',
+        ]);
+        $response->assertRedirect(route('login'));
     }
 }

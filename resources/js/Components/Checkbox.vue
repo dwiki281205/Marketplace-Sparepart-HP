@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 
 const emit = defineEmits(['update:checked']);
 
@@ -12,6 +12,8 @@ const props = defineProps({
         default: null,
     },
 });
+
+const isDark = inject('isDarkTheme', false);
 
 const proxyChecked = computed({
     get() {
@@ -29,6 +31,10 @@ const proxyChecked = computed({
         type="checkbox"
         :value="value"
         v-model="proxyChecked"
-        class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+        :class="
+            isDark
+                ? 'rounded border-slate-600 bg-slate-900 text-indigo-600 shadow-sm focus:ring-indigo-500 focus:ring-offset-slate-800'
+                : 'rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500'
+        "
     />
 </template>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 
 // ─── Props dari Inertia ─────────────────────────────────────────────────────
@@ -10,8 +10,44 @@ const props = defineProps({
     filters:    Object,
 })
 
-const page    = usePage()
-const isAdmin = computed(() => page.props.auth?.user?.role === 'admin')
+const page     = usePage()
+const authUser = computed(() => page.props.auth?.user ?? null)
+const isAdmin  = computed(() => authUser.value?.role === 'admin')
+const userInitial = computed(() => {
+    const name = authUser.value?.name?.trim()
+    return name ? name.charAt(0).toUpperCase() : 'U'
+})
+
+// ─── Dropdown Profil Navbar ─────────────────────────────────────────────────
+const profileMenuOpen = ref(false)
+const profileMenuRef  = ref(null)
+
+function handleClickOutside(e) {
+    if (profileMenuRef.value && !profileMenuRef.value.contains(e.target)) {
+        profileMenuOpen.value = false
+    }
+}
+
+function handleEscapeKey(e) {
+    if (e.key === 'Escape') {
+        profileMenuOpen.value = false
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('click', handleClickOutside)
+    document.addEventListener('keydown', handleEscapeKey)
+})
+
+onUnmounted(() => {
+    document.removeEventListener('click', handleClickOutside)
+    document.removeEventListener('keydown', handleEscapeKey)
+})
+
+function logout() {
+    profileMenuOpen.value = false
+    router.post(route('logout'))
+}
 
 // ─── State lokal ────────────────────────────────────────────────────────────
 const search     = ref(props.filters?.search    ?? '')
@@ -106,10 +142,10 @@ function productImage(product) {
                             </div>
                             <div>
                                 <span class="text-lg font-black tracking-tight block leading-tight text-white group-hover:text-indigo-300 transition-colors">
-                                    Marketplace
+                                    RePart
                                 </span>
                                 <span class="text-[10px] text-indigo-400 font-semibold tracking-wider uppercase block">
-                                    Sparepart HP • COD
+                                    SUKU CADANG HP LOKAL
                                 </span>
                             </div>
                         </Link>
@@ -124,7 +160,7 @@ function productImage(product) {
                             <input
                                 v-model="search"
                                 type="text"
-                                placeholder="Telusuri Marketplace..."
+                                placeholder="Telusuri RePart..."
                                 class="w-full bg-slate-800 text-white placeholder-slate-400 text-xs rounded-full pl-9 pr-8 py-2 outline-none border border-slate-700 focus:border-indigo-500 transition-all"
                             />
                             <button v-if="search" @click="search = ''" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
@@ -133,66 +169,189 @@ function productImage(product) {
                         </div>
                     </div>
 
-                    <!-- Sisi Kanan: Action Buttons & Nav Links -->
-                    <div class="flex items-center gap-2 sm:gap-3">
-                        <!-- Tombol Tambah / Jual Barang (FB style) -->
-                        <Link
-                            href="/seller/products/create"
-                            class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all flex items-center gap-1.5 shrink-0"
-                            title="Jual Suku Cadang"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="12" y1="5" x2="12" y2="19"/>
-                                <line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                            <span class="hidden sm:inline">Jual Barang</span>
-                        </Link>
+                    <!-- Sisi Kanan: Action Buttons, Status Akun & Auth -->
+                    <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                        <!-- JIKA SUDAH LOGIN -->
+                        <template v-if="authUser">
+                            <!-- Tombol Tambah / Jual Barang -->
+                            <Link
+                                href="/seller/products/create"
+                                class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all flex items-center gap-1.5 shrink-0"
+                                title="Jual Suku Cadang"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                                <span class="hidden sm:inline">Jual Barang</span>
+                            </Link>
 
-                        <!-- Shortcut Toko Saya -->
-                        <Link
-                            href="/seller/products"
-                            class="p-2 sm:px-3 sm:py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors flex items-center gap-1.5 shrink-0"
-                            title="Toko / Inventaris Saya"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
-                                <path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
-                            </svg>
-                            <span class="hidden md:inline">Toko Saya</span>
-                        </Link>
+                            <!-- Shortcut Toko Saya -->
+                            <Link
+                                href="/seller/products"
+                                class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors shrink-0"
+                                title="Toko / Inventaris Saya"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                                    <path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+                                </svg>
+                                <span>Toko Saya</span>
+                            </Link>
 
-                        <!-- Shortcut Panel Admin (Hanya untuk Role Admin) -->
-                        <Link
-                            v-if="isAdmin"
-                            href="/admin/dashboard"
-                            class="p-2 sm:px-3 sm:py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-amber-200 text-xs font-bold border border-amber-500/40 transition-colors flex items-center gap-1.5 shrink-0"
-                            title="Panel Administrator"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                            </svg>
-                            <span class="hidden md:inline">Panel Admin</span>
-                        </Link>
+                            <!-- Shortcut Pesan / Chat -->
+                            <Link
+                                href="/chat"
+                                class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors shrink-0"
+                                title="Pesan / Chat COD"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+                                </svg>
+                                <span>Pesan / Chat</span>
+                            </Link>
 
-                        <!-- Shortcut Pesan / Chat -->
-                        <Link
-                            href="/chat"
-                            class="p-2 sm:px-3 sm:py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors flex items-center gap-1.5 shrink-0"
-                            title="Pesan / Chat COD"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
-                            </svg>
-                            <span class="hidden md:inline">Pesan / Chat</span>
-                        </Link>
+                            <!-- Profil Dropdown Pill -->
+                            <div ref="profileMenuRef" class="relative">
+                                <button
+                                    type="button"
+                                    @click="profileMenuOpen = !profileMenuOpen"
+                                    class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors"
+                                    :aria-expanded="profileMenuOpen"
+                                    title="Menu Akun"
+                                >
+                                    <!-- Avatar Inisial -->
+                                    <span
+                                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black text-white shadow-sm shrink-0"
+                                        :class="isAdmin ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-gradient-to-tr from-indigo-600 to-blue-500'"
+                                    >
+                                        {{ userInitial }}
+                                    </span>
 
-                        <!-- Icon Notifikasi (FB style circular button) -->
-                        <button class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition-colors shrink-0" title="Notifikasi">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-                            </svg>
-                        </button>
+                                    <!-- Nama User -->
+                                    <span class="hidden sm:inline text-xs font-bold text-slate-100 max-w-[120px] truncate">
+                                        {{ authUser.name }}
+                                    </span>
+
+                                    <!-- Badge Admin -->
+                                    <span
+                                        v-if="isAdmin"
+                                        class="px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0"
+                                    >
+                                        Admin
+                                    </span>
+
+                                    <!-- Chevron -->
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        class="w-3.5 h-3.5 text-slate-400 transition-transform duration-150 shrink-0"
+                                        :class="{ 'rotate-180': profileMenuOpen }"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                    >
+                                        <path d="m6 9 6 6 6-6"/>
+                                    </svg>
+                                </button>
+
+                                <!-- Dropdown Menu -->
+                                <Transition
+                                    enter-active-class="transition ease-out duration-150"
+                                    enter-from-class="opacity-0 scale-95 -translate-y-1"
+                                    enter-to-class="opacity-100 scale-100 translate-y-0"
+                                    leave-active-class="transition ease-in duration-100"
+                                    leave-from-class="opacity-100 scale-100 translate-y-0"
+                                    leave-to-class="opacity-0 scale-95 -translate-y-1"
+                                >
+                                    <div
+                                        v-if="profileMenuOpen"
+                                        class="absolute right-0 mt-2 w-64 rounded-2xl bg-slate-800 border border-slate-700 shadow-2xl overflow-hidden z-50"
+                                    >
+                                        <!-- Info Singkat User -->
+                                        <div class="px-4 py-3 border-b border-slate-700/70 bg-slate-900/40">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <p class="text-sm font-bold text-white truncate">{{ authUser.name }}</p>
+                                                <span
+                                                    v-if="isAdmin"
+                                                    class="px-1.5 py-0.5 text-[10px] font-black uppercase rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0"
+                                                >
+                                                    Admin
+                                                </span>
+                                            </div>
+                                            <p class="text-xs text-slate-400 truncate mt-0.5">{{ authUser.email }}</p>
+                                        </div>
+
+                                        <!-- Links Navigasi -->
+                                        <div class="p-1.5 space-y-0.5">
+                                            <Link
+                                                v-if="isAdmin"
+                                                href="/admin/dashboard"
+                                                @click="profileMenuOpen = false"
+                                                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition-colors"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                                </svg>
+                                                <span>Panel Admin</span>
+                                            </Link>
+
+                                            <Link
+                                                href="/seller/products"
+                                                @click="profileMenuOpen = false"
+                                                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/60 hover:text-white transition-colors"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                                                    <path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+                                                </svg>
+                                                <span>Toko Saya</span>
+                                            </Link>
+
+                                            <Link
+                                                href="/chat"
+                                                @click="profileMenuOpen = false"
+                                                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/60 hover:text-white transition-colors"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+                                                </svg>
+                                                <span>Pesan / Chat</span>
+                                            </Link>
+                                        </div>
+
+                                        <!-- Tombol Keluar (Logout) -->
+                                        <div class="p-1.5 border-t border-slate-700/70">
+                                            <button
+                                                type="button"
+                                                @click="logout"
+                                                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-red-400 hover:bg-red-500/15 hover:text-red-300 transition-colors text-left"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                                    <polyline points="16 17 21 12 16 7"/>
+                                                    <line x1="21" x2="9" y1="12" y2="12"/>
+                                                </svg>
+                                                <span>Keluar (Logout)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </Transition>
+                            </div>
+                        </template>
+
+                        <!-- JIKA BELUM LOGIN (GUEST) -->
+                        <template v-else>
+                            <Link
+                                href="/login"
+                                class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold border border-slate-700 transition-colors shrink-0"
+                            >
+                                Masuk
+                            </Link>
+                            <Link
+                                href="/register"
+                                class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all shrink-0"
+                            >
+                                Daftar
+                            </Link>
+                        </template>
                     </div>
 
                 </div>
@@ -239,7 +398,7 @@ function productImage(product) {
 
                         <!-- Header Sidebar: Judul Marketplace & Gear Icon -->
                         <div class="flex items-center justify-between pb-1">
-                            <h2 class="text-xl font-black text-white tracking-tight">Marketplace</h2>
+                            <h2 class="text-xl font-black text-white tracking-tight">RePart</h2>
                             <button
                                 @click="resetFilters"
                                 class="w-8 h-8 rounded-full bg-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
@@ -260,7 +419,7 @@ function productImage(product) {
                             <input
                                 v-model="search"
                                 type="text"
-                                placeholder="Telusuri Marketplace..."
+                                placeholder="Telusuri RePart..."
                                 class="w-full bg-slate-900/90 text-white placeholder-slate-400 text-xs sm:text-sm rounded-full pl-10 pr-9 py-2.5 outline-none border border-slate-700/80 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all shadow-inner"
                             />
                             <button
